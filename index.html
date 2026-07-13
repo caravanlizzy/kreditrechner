@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Immobilien Kreditrechner</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:'Inter',sans-serif;
+    background:#f4f6f9;
+    color:#1f2937;
+    padding:40px 20px;
+}
+
+.container{
+    max-width:680px;
+    margin:auto;
+    background:white;
+    border-radius:18px;
+    padding:35px;
+    box-shadow:0 8px 20px rgba(0,0,0,.05);
+}
+
+h2{
+    text-align:center;
+    margin-bottom:30px;
+}
+
+.input-group{
+    margin-bottom:20px;
+}
+
+label{
+    display:block;
+    margin-bottom:8px;
+    font-size:14px;
+    font-weight:600;
+    color:#4b5563;
+}
+
+input{
+    width:100%;
+    padding:14px 16px;
+    font-size:16px;
+    border:1px solid #d1d5db;
+    border-radius:10px;
+}
+
+input:focus{
+    outline:none;
+    border-color:#2563eb;
+    box-shadow:0 0 0 4px rgba(37,99,235,.12);
+}
+
+.result{
+    margin-top:30px;
+    background:#f8fafc;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:20px;
+}
+
+.result h3{
+    margin-bottom:15px;
+}
+
+.stat{
+    display:flex;
+    justify-content:space-between;
+    padding:14px 0;
+    border-bottom:1px solid #e5e7eb;
+}
+
+.stat:last-child{
+    border-bottom:none;
+}
+
+.stat span{
+    color:#6b7280;
+}
+
+.stat strong{
+    font-size:18px;
+    color:#111827;
+}
+
+.warning{
+    background:#fff7ed;
+    border:1px solid #fdba74;
+    color:#9a3412;
+    padding:15px;
+    border-radius:10px;
+}
+
+.info{
+    background:#eff6ff;
+    border:1px solid #93c5fd;
+    color:#1e40af;
+    padding:15px;
+    border-radius:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🏠 Immobilien Kreditrechner</h2>
+
+
+<div class="input-group">
+<label>Kaufpreis (€)</label>
+<input id="preis" class="money" value="800.000">
+</div>
+
+
+<div class="input-group">
+<label>Eigenkapital (€)</label>
+<input id="eigenkapital" class="money" value="200.000">
+</div>
+
+
+<div class="input-group">
+<label>Monatliche Rate (€)</label>
+<input id="rate" class="money" value="3.000">
+</div>
+
+
+<div class="input-group">
+<label>Zinssatz (% p.a.)</label>
+<input id="zins" type="number" step="0.1" value="3">
+</div>
+
+
+<div class="result" id="ausgabe"></div>
+
+</div>
+
+
+<script>
+
+
+const moneyInputs = document.querySelectorAll(".money");
+
+
+moneyInputs.forEach(input=>{
+
+    input.addEventListener("input",()=>{
+
+        let cursor = input.selectionStart;
+
+        let value = input.value.replace(/\D/g,"");
+
+
+        if(value){
+            input.value = Number(value).toLocaleString("de-DE");
+        }
+
+
+        input.setSelectionRange(
+            cursor,
+            cursor
+        );
+
+
+        berechnen();
+
+    });
+
+});
+
+
+document.getElementById("zins")
+.addEventListener("input",berechnen);
+
+
+
+function numberValue(id){
+
+    return Number(
+        document.getElementById(id)
+        .value
+        .replace(/\./g,"")
+    );
+
+}
+
+
+
+function euroShort(value){
+
+    if(value >= 1000000){
+        return (value / 1000000).toFixed(2) + " M €";
+    }
+
+    if(value >= 1000){
+        return (value / 1000).toFixed(0) + " K €";
+    }
+
+    return value.toFixed(0) + " €";
+
+}
+
+
+
+function berechnen(){
+
+
+    const kaufpreis = numberValue("preis");
+    const eigenkapital = numberValue("eigenkapital");
+    const rate = numberValue("rate");
+
+    const zins =
+        Number(document.getElementById("zins").value)
+        /100/12;
+
+
+    const darlehen = kaufpreis - eigenkapital;
+
+
+
+    if(darlehen <= 0){
+
+        document.getElementById("ausgabe").innerHTML=`
+
+        <div class="info">
+
+        <strong>ℹ Kein Kredit erforderlich</strong>
+        <br><br>
+
+        Das Eigenkapital deckt den Kaufpreis vollständig ab.
+
+        <br><br>
+
+        Benötigtes Darlehen:
+        <strong>0 €</strong>
+
+        </div>
+
+        `;
+
+        return;
+
+    }
+
+
+
+    if(rate <= 0){
+
+        document.getElementById("ausgabe").innerHTML=`
+
+        <div class="warning">
+
+        <strong>⚠ Keine monatliche Rate</strong>
+        <br><br>
+
+        Bitte eine monatliche Rückzahlung eingeben.
+
+        </div>
+
+        `;
+
+        return;
+
+    }
+
+
+
+    let rest = darlehen;
+    let gesamtZinsen = 0;
+    let monate = 0;
+
+
+
+    while(rest > 0 && monate < 1000){
+
+
+        let zinsen = rest * zins;
+
+        let tilgung = rate - zinsen;
+
+
+
+        if(tilgung <= 0){
+
+            document.getElementById("ausgabe").innerHTML=`
+
+            <div class="warning">
+
+            <strong>⚠ Rate zu niedrig</strong>
+
+            <br><br>
+
+            Die monatliche Rate reicht nicht aus,
+            um die Zinsen zu bezahlen.
+
+            </div>
+
+            `;
+
+            return;
+
+        }
+
+
+
+        gesamtZinsen += zinsen;
+
+        rest -= tilgung;
+
+        monate++;
+
+    }
+
+
+
+    document.getElementById("ausgabe").innerHTML=`
+
+    <h3>Ergebnis</h3>
+
+
+    <div class="stat">
+        <span>Darlehen</span>
+        <strong>${euroShort(darlehen)}</strong>
+    </div>
+
+
+    <div class="stat">
+        <span>Monatliche Rate</span>
+        <strong>${euroShort(rate)}</strong>
+    </div>
+
+
+    <div class="stat">
+        <span>Gesamte Zinsen</span>
+        <strong>${euroShort(gesamtZinsen)}</strong>
+    </div>
+
+
+    <div class="stat">
+        <span>Gesamtzahlung</span>
+        <strong>${euroShort(darlehen + gesamtZinsen)}</strong>
+    </div>
+
+
+    <div class="stat">
+        <span>Laufzeit</span>
+        <strong>${(monate/12).toFixed(1)} Jahre</strong>
+    </div>
+
+
+    `;
+
+
+}
+
+
+
+berechnen();
+
+
+</script>
+
+</body>
+</html>
